@@ -14,10 +14,12 @@ export namespace CommonFunctions {
     export function decodeBoard(url: string, empty: number): BoardData;
     export function decodeBoard(url: string, empty: number, noId: number): BoardData & { ids: number[][] };
     export function decodeBoard(url: string, empty: number, noId?: number) {
-        const parts = url.split("/");
+        // 前後の空白、盤面の後ろの & や # 以降、末尾の / は盤面に含めない。
+        const parts = url.trim().replace(/[&#].*$/, "").replace(/\/+$/, "").split("/");
         const height = parseInt(parts[parts.length - 2], 10);
         const width = parseInt(parts[parts.length - 3]);
         const grid = (value: number) => Array.from({ length: height }, () => Array<number>(width).fill(value));
+        if (!(width > 0) || !(height > 0)) throw new RangeError("盤面サイズを読み取れません");
         const cells = grid(empty);
         const ids = noId === undefined ? undefined : grid(noId);
         let count = 0;
@@ -28,6 +30,7 @@ export namespace CommonFunctions {
             if (value > skipOffset) {
                 pos += value - skipOffset;
             } else {
+                if (pos >= width * height) throw new RangeError("盤面サイズを超えています");
                 const y = Math.floor(pos / width), x = pos % width;
                 cells[y][x] = value;
                 // 符号化されたマスだけにIDを付け、空白の連続指定は飛ばす。
